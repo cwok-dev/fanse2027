@@ -7,6 +7,7 @@ ol{list-style:none}
 a{color:inherit;text-decoration:none}
 
 :root{
+  --n:18;              /* 기둥 블라인드 개수 = 9컬럼 × 2 */
   --m:32px;            /* 바깥 여백 */
   --g:16px;            /* 거터 */
   --hh:0px;            /* 상단 헤더 높이 (태블릿·모바일) */
@@ -114,7 +115,9 @@ body{
 .vis img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 /* 2장 전환: 두 번째 사진을 4px 단위 줄무늬 마스크로 드러냄 (script.js가 mask 갱신) */
 .vis .b{-webkit-mask-image:linear-gradient(transparent,transparent);mask-image:linear-gradient(transparent,transparent)}
-.hold{grid-column:1/-1;height:80vh;height:80dvh}
+/* 머무는 구간: 다음 주제가 덮기 전 읽을 시간 */
+.hold{grid-column:1/-1;height:56vh}
+.hold.x{height:120vh}
 .vis::after{
   content:"";position:absolute;left:0;right:0;bottom:0;height:64px;z-index:1;
   background:linear-gradient(to bottom,
@@ -132,6 +135,34 @@ body{
 }
 .alt .vis{grid-column:5/-1;grid-row:2}
 .alt .desc{grid-column:1/5;grid-row:2}
+
+
+/* ───────── 유형: dark — 검정 배경 + 주제색 글자 ───────── */
+.dark{background:#000;border-top-color:var(--tc, var(--c))}
+.dark .num,.dark .ttl,.dark .desc{color:var(--tc, var(--c))}
+.dark .desc{border-top-color:var(--tc, var(--c))}
+.dark .vis{border-color:var(--tc, var(--c))}
+
+/* ───────── 유형: full — 전체 화면 사진 + 흰 박스 ───────── */
+.full{padding:32px 0;align-content:space-between;overflow:hidden}
+.full .vis{
+  position:absolute;top:0;bottom:0;left:0;right:calc(var(--m) * -1);
+  height:auto;border:0;grid-column:auto;grid-row:auto;
+}
+.full .vis::after{display:none}
+.full .head,.full .desc{position:relative;z-index:1;background:#fff;border:4px solid var(--ink)}
+.full .head{grid-column:1/6;display:block;padding:16px 24px 24px}
+.full .num{font-size:96px;line-height:80px}
+.full .ttl{margin-top:8px}
+.full .desc{grid-column:6/-1;grid-row:auto;padding:16px 24px}
+
+/* ───────── 유형: pillar — 세로 기둥 블라인드 ───────── */
+.pillar .vis{grid-column:1/-1;grid-row:auto;height:clamp(240px, calc(100dvh - var(--hh) - var(--nb) - 400px), 560px)}
+.pillar .desc{grid-column:5/-1;grid-row:auto}
+.pillar .vis .b{opacity:0;-webkit-mask-image:none;mask-image:none}
+.pillar .vis .b.on{opacity:1}
+.blinds{position:absolute;inset:0;z-index:2;display:grid;grid-template-columns:repeat(var(--n),1fr);pointer-events:none}
+.blinds i{background:var(--pc, var(--c));transform:scaleX(var(--s,1));transform-origin:var(--og,left)}
 
 /* ───────── Intro (전체 목록) ───────── */
 .intro .ttl{grid-column:1/-1;font-size:128px;line-height:120px;letter-spacing:-0.06em}
@@ -194,6 +225,13 @@ body{
   .desc,.alt .desc{grid-column:1/8;grid-row:auto;font-size:20px;line-height:32px}
   .intro .ttl{font-size:80px;line-height:80px}
   .tiles li{grid-column:span 4}
+  :root{--n:16}
+  .hold{height:0}
+  .hold.x{height:80vh}
+  .full .vis{left:calc(var(--m) * -1);height:auto}
+  .full .head{grid-column:1/7}
+  .full .desc{grid-column:3/-1}
+  .pillar .desc{grid-column:1/8}
 
   .dots{
     display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;
@@ -229,6 +267,13 @@ body{
   .intro .ttl{font-size:48px;line-height:52px}
   .tiles{row-gap:8px}
   .tiles li{grid-column:span 2}
+  :root{--n:8}
+  .full .head,.full .desc{grid-column:1/-1;padding:12px 16px}
+  .full .head{padding-bottom:16px}
+  .full .num{font-size:64px;line-height:56px}
+  .full .vis{height:auto}
+  .pillar .vis{height:clamp(160px, calc(100dvh - var(--hh) - var(--nb) - 440px), 280px)}
+  .pillar .desc{grid-column:1/-1}
   .tiles a{font-size:16px;line-height:20px;padding:8px 0 8px 24px}
   .tiles a::before{top:12px;width:12px;height:12px}
 }
@@ -238,6 +283,6 @@ body{
   html{scroll-behavior:auto}
   .sec{transform:none}
   .sec::after{display:none}
-  .hold{height:40vh}
+  .hold.x{height:40vh}
   .js .rv,.js .vis.rv{opacity:1;transform:none;clip-path:none;transition:none}
 }
