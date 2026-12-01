@@ -144,6 +144,93 @@
   }
   if (d.fonts) d.fonts.ready.then(measure);
 
+  /* ───────── 장면 단위 이동 ─────────
+     휠·스와이프·키보드 입력이 일정량을 넘으면 다음/이전 장면으로 한 번에 이동.
+     장면 = 각 주제가 고정된 위치 (+ 사진 전환이 있는 주제는 전환 완료 위치) */
+  const DUR = 900, WHEEL = 30, SWIPE = 48, QUIET = 160;
+  let anim = 0, acc = 0, lastWheel = 0;
+
+  function stops() {
+    const out = [];
+    secs.forEach(s => {
+      const mk = s.previousElementSibling, hold = s.nextElementSibling;
+      const my = mk.getBoundingClientRect().top + scrollY;
+      const st = parseFloat(s.style.top) || 0;
+      out.push(my - hh);                       // 주제 시작
+      if (st < hh) out.push(my - st);          // 화면보다 긴 주제: 끝까지 보이는 위치
+      if (hold && hold.classList.contains('x')) out.push(my - st + hold.offsetHeight * 0.85); // 전환 완료
+    });
+    const max = root.scrollHeight - vh;
+    return [...new Set(out.map(y => Math.round(Math.min(max, Math.max(0, y)))))].sort((a, b) => a - b);
+  }
+
+  const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  function go(y) {
+    const from = scrollY, dist = y - from;
+    if (Math.abs(dist) < 2) return;
+    if (reduce.matches) { scrollTo(0, y); return; }
+    const t0 = performance.now(), id = ++anim;
+    (function step(now) {
+      if (id !== anim) return;
+      const k = Math.min(1, (now - t0) / DUR);
+      scrollTo(0, from + dist * ease(k));
+      if (k < 1) requestAnimationFrame(step); else anim = 0;
+    })(t0);
+  }
+  function move(dir) {
+    const list = stops(), y = scrollY;
+    const next = dir > 0 ? list.find(v => v > y + 2) : [...list].reverse().find(v => v < y - 2);
+    if (next !== undefined) go(next);
+  }
+  const busy = () => anim !== 0;
+
+  addEventListener('wheel', e => {
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;   // 확대·가로 스크롤은 통과
+    e.preventDefault();
+    const now = performance.now(), gap = now - lastWheel;
+    lastWheel = now;
+    if (busy() || gap < QUIET && acc === null) return;                   // 이동 중·관성 꼬리 무시
+    if (gap > QUIET) acc = 0;
+    acc += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    if (Math.abs(acc) >= WHEEL) { move(Math.sign(acc)); acc = null; }
+  }, { passive: false });
+
+  let ty = null;
+  addEventListener('touchstart', e => {
+    ty = e.target.closest('.dots') ? null : e.touches[0].clientY;
+  }, { passive: true });
+  addEventListener('touchmove', e => { if (ty !== null) e.preventDefault(); }, { passive: false });
+  addEventListener('touchend', e => {
+    if (ty === null) return;
+    const dy = ty - e.changedTouches[0].clientY;
+    ty = null;
+    if (!busy() && Math.abs(dy) >= SWIPE) move(Math.sign(dy));
+  }, { passive: true });
+
+  addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key;
+    let dir = 0;
+    if (k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey)) dir = 1;
+    else if (k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey)) dir = -1;
+    else if (k === 'Home') { e.preventDefault(); go(0); return; }
+    else if (k === 'End') { e.preventDefault(); go(root.scrollHeight - vh); return; }
+    if (!dir) return;
+    e.preventDefault();
+    if (!busy()) move(dir);
+  });
+
+  // 목차·번호 클릭도 같은 이동으로
+  d.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const mk = d.getElementById(a.getAttribute('href').slice(1));
+    if (!mk || !mk.classList.contains('mk')) return;
+    e.preventDefault();
+    go(Math.max(0, Math.round(mk.getBoundingClientRect().top + scrollY - hh)));
+    history.replaceState(null, '', a.getAttribute('href'));
+  });
+
   // 등장 모션
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
